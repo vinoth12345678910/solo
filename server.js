@@ -18,7 +18,7 @@ load()
 
 http.createServer((req, res) => {
   const json = (c, b) => { res.writeHead(c, { 'content-type': 'application/json' }); res.end(JSON.stringify(b)); };
-  if (req.url === '/health') return json(200, { status: 'ok', version: VERSION });
+  if (req.url === '/health') return json(500, { status: 'broken' });
   if (req.url === '/version') return json(200, { name: APP_NAME, version: VERSION });
   if (req.url === '/api/notes' && req.method === 'GET') return json(200, notes);
   if (req.url === '/api/notes' && req.method === 'POST') {
