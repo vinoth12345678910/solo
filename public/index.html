@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Todo</title>
+<style>body{font:16px system-ui;max-width:420px;margin:2rem auto;padding:0 1rem}
+input,button{font:inherit;padding:.4rem}li{display:flex;gap:.5rem;align-items:center;margin:.3rem 0}
+li.done span{text-decoration:line-through;color:#888}li span{flex:1}#err{color:#b00}</style></head>
+<body>
+<h1>Todo</h1>
+<p id="err"></p>
+<form id="auth"><input id="email" type="email" placeholder="email" required>
+<input id="pw" type="password" placeholder="password (6+)" required minlength="6">
+<button data-a="login">Log in</button><button data-a="register">Register</button></form>
+<div id="app" hidden>
+<form id="add"><input id="title" placeholder="New todo" required><button>Add</button></form>
+<ul id="list"></ul><button id="out">Log out</button></div>
+<script>
+const $=(i)=>document.getElementById(i);let token=localStorage.token;
+const api=async(m,p,b)=>{const r=await fetch(p,{method:m,headers:{'content-type':'application/json',authorization:'Bearer '+token},body:b&&JSON.stringify(b)});
+ if(r.status===204)return;const j=await r.json();if(!r.ok)throw new Error(j.error);return j};
+const show=()=>{$('auth').hidden=!!token;$('app').hidden=!token;if(token)load()};
+const load=async()=>{try{const ts=await api('GET','/api/todos');$('list').innerHTML='';
+ ts.forEach(t=>{const li=document.createElement('li');li.className=t.done?'done':'';
+ const c=document.createElement('input');c.type='checkbox';c.checked=t.done;c.onchange=()=>api('PATCH','/api/todos/'+t.id,{done:c.checked}).then(load);
+ const s=document.createElement('span');s.textContent=t.title;
+ const d=document.createElement('button');d.textContent='×';d.onclick=()=>api('DELETE','/api/todos/'+t.id).then(load);
+ li.append(c,s,d);$('list').append(li)})}catch(e){token=localStorage.token='';show()}};
+$('auth').onclick=async(e)=>{const a=e.target.dataset.a;if(!a)return;e.preventDefault();$('err').textContent='';
+ try{const r=await api('POST','/api/'+a,{email:$('email').value,password:$('pw').value});token=localStorage.token=r.token;show()}catch(x){$('err').textContent=x.message}};
+let adding=false;
+$('add').onsubmit=async(e)=>{e.preventDefault();if(adding)return;const title=$('title').value.trim();$('err').textContent='';
+ if(!title){$('title').value='';$('err').textContent='Todo title cannot be blank';return}
+ adding=true;try{await api('POST','/api/todos',{title});$('title').value='';await load()}catch(x){$('err').textContent=x.message}finally{adding=false}};
+$('out').onclick=()=>{token=localStorage.token='';show()};show();
+</script></body></html>
