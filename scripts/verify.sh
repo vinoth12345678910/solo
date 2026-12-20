@@ -7,7 +7,7 @@ DB=$(mktemp -d)/verify.db
 B="http://localhost:$PORT"
 PORT=$PORT SQLITE_PATH=$DB node server.js >/dev/null 2>&1 &
 PID=$!
-trap 'kill $PID 2>/dev/null; wait $PID 2>/dev/null; rm -rf "$(dirname "$DB")"' EXIT
+trap 'kill $PID 2>/dev/null; wait $PID 2>/dev/null || true; rm -rf "$(dirname "$DB")"' EXIT
 for _ in 1 2 3 4 5 6 7 8 9 10; do curl -sf "$B/health" >/dev/null && break; sleep 0.3; done
 
 j() { curl -s -X "$1" "$B$2" -H 'content-type: application/json' ${TOKEN:+-H "authorization: Bearer $TOKEN"} ${3:+-d "$3"}; }
