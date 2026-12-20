@@ -29,3 +29,9 @@ await run(`CREATE TABLE IF NOT EXISTS sessions (
   token TEXT PRIMARY KEY, user_id TEXT NOT NULL)`);
 await run(`CREATE TABLE IF NOT EXISTS todos (
   id TEXT PRIMARY KEY, user_id TEXT NOT NULL, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)`);
+// due ('YYYY-MM-DD' or NULL) came later; no portable "ADD COLUMN IF NOT EXISTS", so a duplicate is fine.
+try {
+  await run('ALTER TABLE todos ADD COLUMN due TEXT');
+} catch (e) {
+  if (!/duplicate column|already exists/i.test(e.message)) throw e;
+}

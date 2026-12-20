@@ -61,26 +61,34 @@ app.post('/api/login', wrap(async (req, res) => {
   res.json({ token: await newSession(u.id) });
 }));
 
+const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+  && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
+const badDue = (res) => res.status(400).json({ error: 'due must be a YYYY-MM-DD date or null' });
+
 app.get('/api/todos', auth, wrap(async (req, res) => {
-  const rows = await query('SELECT id, title, done FROM todos WHERE user_id = ?', [req.userId]);
-  res.json(rows.map((t) => ({ ...t, done: !!t.done })));
+  const rows = await query('SELECT id, title, done, due FROM todos WHERE user_id = ? ORDER BY due IS NULL, due', [req.userId]);
+  res.json(rows.map((t) => ({ ...t, done: !!t.done, due: t.due ?? null })));
 }));
 
 app.post('/api/todos', auth, wrap(async (req, res) => {
   const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
   if (!title) return res.status(400).json({ error: 'title required' });
+  const due = req.body.due ?? null;
+  if (due !== null && !isDate(due)) return badDue(res);
   const id = randomUUID();
-  await query('INSERT INTO todos (id, user_id, title) VALUES (?, ?, ?)', [id, req.userId, title]);
-  res.status(201).json({ id, title, done: false });
+  await query('INSERT INTO todos (id, user_id, title, due) VALUES (?, ?, ?, ?)', [id, req.userId, title, due]);
+  res.status(201).json({ id, title, done: false, due });
 }));
 
 app.patch('/api/todos/:id', auth, wrap(async (req, res) => {
-  const [t] = await query('SELECT id, title, done FROM todos WHERE id = ? AND user_id = ?', [req.params.id, req.userId]);
+  const [t] = await query('SELECT id, title, done, due FROM todos WHERE id = ? AND user_id = ?', [req.params.id, req.userId]);
   if (!t) return res.status(404).json({ error: 'not found' });
   const title = typeof req.body?.title === 'string' && req.body.title.trim() ? req.body.title.trim() : t.title;
   const done = typeof req.body?.done === 'boolean' ? (req.body.done ? 1 : 0) : t.done;
-  await query('UPDATE todos SET title = ?, done = ? WHERE id = ? AND user_id = ?', [title, done, t.id, req.userId]);
-  res.json({ id: t.id, title, done: !!done });
+  const due = req.body?.due === undefined ? t.due ?? null : req.body.due;
+  if (due !== null && !isDate(due)) return badDue(res);
+  await query('UPDATE todos SET title = ?, done = ?, due = ? WHERE id = ? AND user_id = ?', [title, done, due, t.id, req.userId]);
+  res.json({ id: t.id, title, done: !!done, due });
 }));
 
 app.delete('/api/todos/:id', auth, wrap(async (req, res) => {

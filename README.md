@@ -15,6 +15,7 @@ npm start            # http://localhost:3000
 ## API
 `POST /api/register`, `POST /api/login` → `{token}`; send `Authorization: Bearer <token>` to
 `GET|POST /api/todos`, `PATCH|DELETE /api/todos/:id`. `GET /health` is public.
+Todos carry an optional `due` date (`YYYY-MM-DD` or `null`); `GET` lists dated todos soonest first, undated last.
 
 ## Test
 ```sh

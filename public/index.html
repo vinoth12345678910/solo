@@ -3,7 +3,8 @@
 <title>Todo</title>
 <style>body{font:16px system-ui;max-width:420px;margin:2rem auto;padding:0 1rem}
 input,button{font:inherit;padding:.4rem}li{display:flex;gap:.5rem;align-items:center;margin:.3rem 0}
-li.done span{text-decoration:line-through;color:#888}li span{flex:1}#err{color:#b00}</style></head>
+li.done span{text-decoration:line-through;color:#888}li span{flex:1}#err{color:#b00}
+li input[type=date]{font-size:.8em;padding:.2rem}li.overdue span,li.overdue input[type=date]{color:#b00;font-weight:600}</style></head>
 <body>
 <h1>Todo</h1>
 <p id="err"></p>
@@ -11,7 +12,7 @@ li.done span{text-decoration:line-through;color:#888}li span{flex:1}#err{color:#
 <input id="pw" type="password" placeholder="password (6+)" required minlength="6">
 <button data-a="login">Log in</button><button data-a="register">Register</button></form>
 <div id="app" hidden>
-<form id="add"><input id="title" placeholder="New todo" required><button>Add</button></form>
+<form id="add"><input id="title" placeholder="New todo" required><input id="due" type="date" aria-label="Due date"><button>Add</button></form>
 <ul id="list"></ul><button id="out">Log out</button></div>
 <script>
 const $=(i)=>document.getElementById(i);let token=localStorage.token;
@@ -19,16 +20,19 @@ const api=async(m,p,b)=>{const r=await fetch(p,{method:m,headers:{'content-type'
  if(r.status===204)return;const j=await r.json();if(!r.ok)throw new Error(j.error);return j};
 const show=()=>{$('auth').hidden=!!token;$('app').hidden=!token;if(token)load()};
 const load=async()=>{try{const ts=await api('GET','/api/todos');$('list').innerHTML='';
- ts.forEach(t=>{const li=document.createElement('li');li.className=t.done?'done':'';
+ const n=new Date(),today=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
+ ts.forEach(t=>{const li=document.createElement('li');li.className=t.done?'done':t.due&&t.due<today?'overdue':'';
  const c=document.createElement('input');c.type='checkbox';c.checked=t.done;c.onchange=()=>api('PATCH','/api/todos/'+t.id,{done:c.checked}).then(load);
  const s=document.createElement('span');s.textContent=t.title;
+ const u=document.createElement('input');u.type='date';u.value=t.due||'';u.setAttribute('aria-label','Due date for '+t.title);
+ u.onchange=()=>api('PATCH','/api/todos/'+t.id,{due:u.value||null}).then(load,(x)=>{$('err').textContent=x.message});
  const d=document.createElement('button');d.textContent='×';d.onclick=()=>api('DELETE','/api/todos/'+t.id).then(load);
- li.append(c,s,d);$('list').append(li)})}catch(e){token=localStorage.token='';show()}};
+ li.append(c,s,u,d);$('list').append(li)})}catch(e){token=localStorage.token='';show()}};
 $('auth').onclick=async(e)=>{const a=e.target.dataset.a;if(!a)return;e.preventDefault();$('err').textContent='';
  try{const r=await api('POST','/api/'+a,{email:$('email').value,password:$('pw').value});token=localStorage.token=r.token;show()}catch(x){$('err').textContent=x.message}};
 let adding=false;
 $('add').onsubmit=async(e)=>{e.preventDefault();if(adding)return;const title=$('title').value.trim();$('err').textContent='';
  if(!title){$('title').value='';$('err').textContent='Todo title cannot be blank';return}
- adding=true;try{await api('POST','/api/todos',{title});$('title').value='';await load()}catch(x){$('err').textContent=x.message}finally{adding=false}};
+ adding=true;try{await api('POST','/api/todos',{title,due:$('due').value||null});$('title').value='';$('due').value='';await load()}catch(x){$('err').textContent=x.message}finally{adding=false}};
 $('out').onclick=()=>{token=localStorage.token='';show()};show();
 </script></body></html>
