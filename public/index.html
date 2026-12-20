@@ -21,7 +21,7 @@ const api=async(m,p,b)=>{const r=await fetch(p,{method:m,headers:{'content-type'
 const show=()=>{$('auth').hidden=!!token;$('app').hidden=!token;if(token)load()};
 const load=async()=>{try{const ts=await api('GET','/api/todos');$('list').innerHTML='';
  const n=new Date(),today=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
- ts.forEach(t=>{const li=document.createElement('li');li.className=t.done?'done':t.due&&t.due<today?'overdue':'';
+ ts.forEach(t=>{const li=document.createElement('li');li.classList.toggle('done',t.done);li.classList.toggle('overdue',!t.done&&!!t.due&&t.due<today);
  const c=document.createElement('input');c.type='checkbox';c.checked=t.done;c.onchange=()=>api('PATCH','/api/todos/'+t.id,{done:c.checked}).then(load);
  const s=document.createElement('span');s.textContent=t.title;
  const u=document.createElement('input');u.type='date';u.value=t.due||'';u.setAttribute('aria-label','Due date for '+t.title);

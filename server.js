@@ -67,7 +67,7 @@ const badDue = (res) => res.status(400).json({ error: 'due must be a YYYY-MM-DD 
 
 app.get('/api/todos', auth, wrap(async (req, res) => {
   const rows = await query('SELECT id, title, done, due FROM todos WHERE user_id = ? ORDER BY due IS NULL, due', [req.userId]);
-  res.json(rows.map((t) => ({ ...t, done: !!t.done, due: t.due ?? null })));
+  res.json(rows.map((t) => ({ ...t, done: !!t.done })));
 }));
 
 app.post('/api/todos', auth, wrap(async (req, res) => {
@@ -85,7 +85,7 @@ app.patch('/api/todos/:id', auth, wrap(async (req, res) => {
   if (!t) return res.status(404).json({ error: 'not found' });
   const title = typeof req.body?.title === 'string' && req.body.title.trim() ? req.body.title.trim() : t.title;
   const done = typeof req.body?.done === 'boolean' ? (req.body.done ? 1 : 0) : t.done;
-  const due = req.body?.due === undefined ? t.due ?? null : req.body.due;
+  const due = req.body?.due === undefined ? t.due : req.body.due;
   if (due !== null && !isDate(due)) return badDue(res);
   await query('UPDATE todos SET title = ?, done = ?, due = ? WHERE id = ? AND user_id = ?', [title, done, due, t.id, req.userId]);
   res.json({ id: t.id, title, done: !!done, due });
